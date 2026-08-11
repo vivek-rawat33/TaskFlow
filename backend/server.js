@@ -52,18 +52,19 @@ const limiter = rateLimit({
   max: 100,
   standardHeaders: true,
   legacyHeaders: false,
-  message: { message: 'Too many requests, please try again later.' },
+  message: { message: "Too many requests, please try again later." },
 });
-app.use('/api/', limiter);
+app.use("/api/", limiter);
 
 app.use(express.json());
+
 app.use(passport.initialize());
 
 app.get("/api/health", (req, res) => {
   res.status(200).json({ message: "Task Tracker API is running" });
 });
 
-if (process.env.NODE_ENV !== 'production') {
+if (process.env.NODE_ENV !== "production") {
   app.get("/api/debug", (req, res) => {
     res.json({
       message: "Latest backend code is running",

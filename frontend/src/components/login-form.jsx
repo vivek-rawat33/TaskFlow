@@ -12,6 +12,7 @@ import {
 } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
 import { useState } from "react";
+import { EyeIcon, EyeOffIcon } from "lucide-react";
 import { useNavigate } from "react-router-dom";
 import { loginUser } from "@/api/authApi";
 
@@ -25,6 +26,7 @@ export function LoginForm({ className, ...props }) {
 
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
+  const [showPassword, setShowPassword] = useState(false);
 
   const handleChange = (e) => {
     setFormData((prev) => ({
@@ -94,14 +96,29 @@ export function LoginForm({ className, ...props }) {
                     Forgot password?
                   </button>
                 </div>
-                <Input
-                  name="password"
-                  id="password"
-                  value={formData.password}
-                  onChange={handleChange}
-                  type="password"
-                  required
-                />
+                <div className="relative">
+                  <Input
+                    name="password"
+                    id="password"
+                    value={formData.password}
+                    onChange={handleChange}
+                    type={showPassword ? "text" : "password"}
+                    required
+                    className="pr-10"
+                  />
+                  <button
+                    type="button"
+                    onClick={() => setShowPassword((prev) => !prev)}
+                    className="absolute right-3 top-1/2 -translate-y-1/2 text-muted-foreground transition-colors hover:text-foreground"
+                    tabIndex={-1}
+                  >
+                    {showPassword ? (
+                      <EyeOffIcon className="size-4" />
+                    ) : (
+                      <EyeIcon className="size-4" />
+                    )}
+                  </button>
+                </div>
               </Field>
               {error && (
                 <p className="text-sm text-red-500 text-center">{error}</p>

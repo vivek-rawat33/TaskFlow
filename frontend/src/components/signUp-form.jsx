@@ -15,6 +15,7 @@ import { Input } from "./ui/input";
 import { useState } from "react";
 import { useNavigate, Link } from "react-router-dom";
 import { signupUser } from "@/api/authApi";
+import { EyeIcon, EyeOffIcon } from "lucide-react";
 
 export function SignupForm({ className, ...props }) {
   const navigate = useNavigate();
@@ -27,6 +28,8 @@ export function SignupForm({ className, ...props }) {
 
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState(null);
+  const [showPassword, setShowPassword] = useState(false);
+  const [showConfirmPassword, setShowConfirmPassword] = useState(false);
 
   const handleChange = (e) => {
     setFormData((prev) => ({
@@ -108,27 +111,57 @@ export function SignupForm({ className, ...props }) {
                 <Field className="grid grid-cols-2 gap-4">
                   <Field>
                     <FieldLabel htmlFor="password">Password</FieldLabel>
-                    <Input
-                      name="password"
-                      id="password"
-                      type="password"
-                      value={formData.password}
-                      onChange={handleChange}
-                      required
-                    />
+                    <div className="relative">
+                      <Input
+                        name="password"
+                        id="password"
+                        type={showPassword ? "text" : "password"}
+                        value={formData.password}
+                        onChange={handleChange}
+                        required
+                        className="pr-10"
+                      />
+                      <button
+                        type="button"
+                        onClick={() => setShowPassword((prev) => !prev)}
+                        className="absolute right-3 top-1/2 -translate-y-1/2 text-muted-foreground transition-colors hover:text-foreground"
+                        tabIndex={-1}
+                      >
+                        {showPassword ? (
+                          <EyeOffIcon className="size-4" />
+                        ) : (
+                          <EyeIcon className="size-4" />
+                        )}
+                      </button>
+                    </div>
                   </Field>
                   <Field>
                     <FieldLabel htmlFor="confirm-password">
                       Confirm Password
                     </FieldLabel>
-                    <Input
-                      name="confirmPassword"
-                      id="confirm-password"
-                      value={formData.confirmPassword}
-                      onChange={handleChange}
-                      type="password"
-                      required
-                    />
+                    <div className="relative">
+                      <Input
+                        name="confirmPassword"
+                        id="confirm-password"
+                        value={formData.confirmPassword}
+                        onChange={handleChange}
+                        type={showConfirmPassword ? "text" : "password"}
+                        required
+                        className="pr-10"
+                      />
+                      <button
+                        type="button"
+                        onClick={() => setShowConfirmPassword((prev) => !prev)}
+                        className="absolute right-3 top-1/2 -translate-y-1/2 text-muted-foreground transition-colors hover:text-foreground"
+                        tabIndex={-1}
+                      >
+                        {showConfirmPassword ? (
+                          <EyeOffIcon className="size-4" />
+                        ) : (
+                          <EyeIcon className="size-4" />
+                        )}
+                      </button>
+                    </div>
                   </Field>
                 </Field>
                 <FieldDescription>
