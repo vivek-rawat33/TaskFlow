@@ -1,1 +1,0 @@
-import{t as e}from"./apiClient-DBQa02fX.js";var t=async t=>(await e.post(`/auth/signup`,t)).data,n=async t=>(await e.post(`/auth/signin`,t)).data,r=async()=>(await e.get(`/auth/me`)).data;export{n,t as r,r as t};

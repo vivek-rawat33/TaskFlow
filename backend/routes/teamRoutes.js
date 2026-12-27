@@ -1,5 +1,6 @@
 import express from "express";
 import { protect } from "../middleware/authMiddleware.js";
+import { validateObjectId } from "../middleware/validateObjectId.js";
 import announcementRoutes from "./announcementRoutes.js";
 import meetingRoutes from "./meetingRoutes.js";
 import {
@@ -16,6 +17,9 @@ import {
 
 import taskRoutes from "./taskRoutes.js";
 const router = express.Router();
+
+router.param("teamId", validateObjectId("teamId"));
+router.param("memberId", validateObjectId("memberId"));
 
 router.post("/", protect, createTeam);
 router.get("/", protect, getTeams);
