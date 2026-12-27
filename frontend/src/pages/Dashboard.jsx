@@ -83,7 +83,6 @@ import AnnouncementsSection from "@/components/sections/AnnouncementsSection";
 import TeamSettingsSection from "@/components/sections/TeamSettingsSection";
 import MeetingsSection from "@/components/sections/MeetingsSection";
 import DeadlinesSection from "@/components/sections/DeadlinesSection";
-import { CopyTeamIdButton } from "@/components/CopyTeamIdButton";
 
 function getLoggedInUserId() {
   const token = localStorage.getItem("token");
@@ -321,30 +320,23 @@ export default function Dashboard() {
                 <>
                   <div className="px-4 lg:px-6">
                     <div className="rounded-xl border bg-card px-5 py-4 text-card-foreground shadow-sm">
-                      <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
-                        <div className="flex flex-col gap-1">
-                          <p className="text-sm text-muted-foreground">
-                            Current team
-                          </p>
+                      <div className="flex flex-col gap-1">
+                        <p className="text-sm text-muted-foreground">
+                          Current team
+                        </p>
 
-                          <h1 className="text-2xl font-semibold tracking-tight">
-                            {isMyTasksPage
-                              ? `${currentTeam?.name || "Team"} — My Tasks`
-                              : currentTeam?.name || "Team Dashboard"}
-                          </h1>
+                        <h1 className="text-2xl font-semibold tracking-tight">
+                          {isMyTasksPage
+                            ? `${currentTeam?.name || "Team"} — My Tasks`
+                            : currentTeam?.name || "Team Dashboard"}
+                        </h1>
 
-                          <p className="text-sm text-muted-foreground">
-                            {isMyTasksPage
-                              ? "Viewing tasks assigned to you in this team."
-                              : currentTeam?.description ||
-                                "Manage tasks, deadlines, and team members from one place."}
-                          </p>
-                        </div>
-
-                        <CopyTeamIdButton
-                          teamCode={currentTeam?.inviteCode || currentTeam?.id}
-                          className="self-start"
-                        />
+                        <p className="text-sm text-muted-foreground">
+                          {isMyTasksPage
+                            ? "Viewing tasks assigned to you in this team."
+                            : currentTeam?.description ||
+                              "Manage tasks, deadlines, and team members from one place."}
+                        </p>
                       </div>
                     </div>
                   </div>

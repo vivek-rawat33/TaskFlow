@@ -73,7 +73,7 @@ export const AppSidebar = React.memo(function AppSidebar({
     user: {
       name: user?.name || "",
       email: user?.email || "",
-      avatar: user?.avatar || user?.email?.[0]?.toUpperCase() || "",
+      avatar: /^https?:\/\//i.test(user?.avatar || "") ? user.avatar : "",
     },
     navSecondary: [],
   };
