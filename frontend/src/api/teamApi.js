@@ -1,5 +1,18 @@
 import { apiClient } from "./apiClient";
 
+export function normalizeTeam(item) {
+  const team = item.team || item.teamId || item;
+  const id = team?._id || team?.id || item?._id || item?.id || "";
+
+  return {
+    id: id ? String(id) : "",
+    name: team?.name || item?.name || "Untitled Team",
+    description: team?.description || item?.description || "",
+    role: item?.role || team?.role || "",
+    inviteCode: team?.inviteCode || item?.inviteCode || "",
+  };
+}
+
 export const getMyTeams = async () => {
   const response = await apiClient.get("/teams");
   return response.data;
@@ -7,6 +20,11 @@ export const getMyTeams = async () => {
 
 export const createTeam = async (teamData) => {
   const response = await apiClient.post("/teams", teamData);
+  return response.data;
+};
+
+export const joinTeamByCode = async (inviteCode) => {
+  const response = await apiClient.post("/teams/join", { inviteCode });
   return response.data;
 };
 

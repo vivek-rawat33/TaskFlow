@@ -12,6 +12,7 @@ import { getTeamTasks } from "@/api/taskApi";
 import {
   getTeamMembers,
   getMyTeams,
+  normalizeTeam,
   addTeamMember,
   removeTeamMember,
   changeMemberRole,
@@ -48,6 +49,7 @@ import {
   FilterIcon,
   UserIcon,
   UsersIcon,
+  LogInIcon,
 } from "lucide-react";
 import {
   Dialog,
@@ -81,19 +83,7 @@ import AnnouncementsSection from "@/components/sections/AnnouncementsSection";
 import TeamSettingsSection from "@/components/sections/TeamSettingsSection";
 import MeetingsSection from "@/components/sections/MeetingsSection";
 import DeadlinesSection from "@/components/sections/DeadlinesSection";
-
-function normalizeTeam(item) {
-  const team = item.team || item.teamId || item;
-
-  const id = team?._id || team?.id || item?._id || item?.id || "";
-
-  return {
-    id: id ? String(id) : "",
-    name: team?.name || item?.name || "Untitled Team",
-    description: team?.description || item?.description || "",
-    role: item?.role || team?.role || "",
-  };
-}
+import { CopyTeamIdButton } from "@/components/CopyTeamIdButton";
 
 function getLoggedInUserId() {
   const token = localStorage.getItem("token");
@@ -140,6 +130,7 @@ const formatTaskForTable = (task) => ({
 export default function Dashboard() {
   const [teams, setTeams] = useState([]);
   const [isCreateTeamOpen, setIsCreateTeamOpen] = useState(false);
+  const [isJoinTeamOpen, setIsJoinTeamOpen] = useState(false);
   const [currentTeam, setCurrentTeam] = useState(null);
   const [tasks, setTasks] = useState([]);
   const [loading, setLoading] = useState(true);
@@ -275,6 +266,8 @@ export default function Dashboard() {
         onTeamsChange={setTeams}
         isCreateTeamOpen={isCreateTeamOpen}
         onCreateTeamOpenChange={setIsCreateTeamOpen}
+        isJoinTeamOpen={isJoinTeamOpen}
+        onJoinTeamOpenChange={setIsJoinTeamOpen}
       />
 
       <SidebarInset className="min-h-screen bg-background text-foreground">
@@ -295,51 +288,70 @@ export default function Dashboard() {
                     </div>
                     <div className="space-y-1">
                       <h1 className="text-2xl font-semibold tracking-tight">
-                        Create your first team
+                        Create or join a team
                       </h1>
                       <p className="max-w-lg text-sm text-muted-foreground">
-                        You don&apos;t belong to any team yet. Create a team to
-                        unlock tasks, deadlines, meetings, announcements, and
-                        member management.
+                        You don&apos;t belong to any team yet. Create a new
+                        team or enter a Team ID shared by a teammate to get
+                        started.
                       </p>
                     </div>
-                    <Button
-                      type="button"
-                      onClick={() => setIsCreateTeamOpen(true)}
-                      className="gap-2"
-                    >
-                      <PlusIcon className="size-4" />
-                      Create Team
-                    </Button>
+                    <div className="flex flex-wrap items-center gap-3">
+                      <Button
+                        type="button"
+                        onClick={() => setIsCreateTeamOpen(true)}
+                        className="gap-2"
+                      >
+                        <PlusIcon className="size-4" />
+                        Create Team
+                      </Button>
+                      <Button
+                        type="button"
+                        variant="outline"
+                        onClick={() => setIsJoinTeamOpen(true)}
+                        className="gap-2"
+                      >
+                        <LogInIcon className="size-4" />
+                        Join Team
+                      </Button>
+                    </div>
                   </div>
                 </div>
               ) : (
                 <>
                   <div className="px-4 lg:px-6">
                     <div className="rounded-xl border bg-card px-5 py-4 text-card-foreground shadow-sm">
-                      <div className="flex flex-col gap-1">
-                        <p className="text-sm text-muted-foreground">
-                          Current team
-                        </p>
+                      <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
+                        <div className="flex flex-col gap-1">
+                          <p className="text-sm text-muted-foreground">
+                            Current team
+                          </p>
 
-                        <h1 className="text-2xl font-semibold tracking-tight">
-                          {isMyTasksPage
-                            ? `${currentTeam?.name || "Team"} — My Tasks`
-                            : currentTeam?.name || "Team Dashboard"}
-                        </h1>
+                          <h1 className="text-2xl font-semibold tracking-tight">
+                            {isMyTasksPage
+                              ? `${currentTeam?.name || "Team"} — My Tasks`
+                              : currentTeam?.name || "Team Dashboard"}
+                          </h1>
 
-                        <p className="text-sm text-muted-foreground">
-                          {isMyTasksPage
-                            ? "Viewing tasks assigned to you in this team."
-                            : currentTeam?.description ||
-                              "Manage tasks, deadlines, and team members from one place."}
-                        </p>
+                          <p className="text-sm text-muted-foreground">
+                            {isMyTasksPage
+                              ? "Viewing tasks assigned to you in this team."
+                              : currentTeam?.description ||
+                                "Manage tasks, deadlines, and team members from one place."}
+                          </p>
+                        </div>
+
+                        <CopyTeamIdButton
+                          teamCode={currentTeam?.inviteCode || currentTeam?.id}
+                          className="self-start"
+                        />
                       </div>
                     </div>
                   </div>
                   {isMembersPage ? (
                     <TeamMembersSection
                       teamId={teamId}
+                      teamInviteCode={currentTeam?.inviteCode || currentTeam?.id}
                       members={members}
                       currentUserRole={currentUserRole}
                       onMemberAdded={(newMember) => {

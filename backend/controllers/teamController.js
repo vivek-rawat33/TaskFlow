@@ -1,9 +1,28 @@
-import Team from "../models/teamModel.js";
+import mongoose from "mongoose";
+import Team, { generateInviteCode } from "../models/teamModel.js";
 import TeamMember from "../models/teamMemberModel.js";
 import User from "../models/userModel.js";
 import Task from "../models/Task.js";
 import Announcement from "../models/announcementModel.js";
 import Meeting from "../models/meetingModel.js";
+
+async function ensureTeamInviteCode(teamDoc) {
+  if (!teamDoc || teamDoc.inviteCode) return teamDoc;
+  const code = generateInviteCode();
+  await Team.updateOne(
+    {
+      _id: teamDoc._id,
+      $or: [
+        { inviteCode: { $exists: false } },
+        { inviteCode: null },
+        { inviteCode: "" },
+      ],
+    },
+    { $set: { inviteCode: code } },
+  );
+  const refreshed = await Team.findById(teamDoc._id).lean();
+  return refreshed || { ...teamDoc, inviteCode: code };
+}
 export const createTeam = async (req, res, next) => {
   try {
     const { name, description } = req.body;
@@ -43,13 +62,72 @@ export const getTeams = async (req, res, next) => {
       .populate("teamId")
       .lean();
 
-    res.status(200).json({
-      message: "Teams fetched successfully",
-      teams: memberships.map((membership) => ({
-        team: membership.teamId,
+    const teams = await Promise.all(
+      memberships.map(async (membership) => ({
+        team: await ensureTeamInviteCode(membership.teamId),
         role: membership.role,
         membershipId: membership._id,
       })),
+    );
+
+    res.status(200).json({
+      message: "Teams fetched successfully",
+      teams,
+    });
+  } catch (error) {
+    next(error);
+  }
+};
+
+export const joinTeam = async (req, res, next) => {
+  try {
+    const rawCode = String(
+      req.body?.inviteCode || req.body?.teamId || req.body?.code || "",
+    ).trim();
+
+    if (!rawCode) {
+      return res.status(400).json({
+        message: "Team ID is required",
+      });
+    }
+
+    let team = await Team.findOne({ inviteCode: rawCode.toUpperCase() });
+    if (!team && mongoose.Types.ObjectId.isValid(rawCode)) {
+      team = await Team.findById(rawCode);
+    }
+
+    if (!team) {
+      return res.status(404).json({
+        message: "Team not found. Please check the Team ID.",
+      });
+    }
+
+    if (!team.inviteCode) {
+      team.inviteCode = generateInviteCode();
+      await team.save();
+    }
+
+    const existingMembership = await TeamMember.findOne({
+      teamId: team._id,
+      userId: req.user._id,
+    }).lean();
+
+    if (existingMembership) {
+      return res.status(400).json({
+        message: "You are already a member of this team",
+      });
+    }
+
+    const teamMember = await TeamMember.create({
+      teamId: team._id,
+      userId: req.user._id,
+      role: "member",
+    });
+
+    return res.status(201).json({
+      message: "Joined team successfully",
+      team,
+      teamMember,
     });
   } catch (error) {
     next(error);
@@ -71,7 +149,7 @@ export const getTeamById = async (req, res, next) => {
       });
     }
 
-    const team = await Team.findById(teamId).lean();
+    const team = await ensureTeamInviteCode(await Team.findById(teamId).lean());
     if (!team) {
       return res.status(404).json({
         message: "no team found",

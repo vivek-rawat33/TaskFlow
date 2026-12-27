@@ -4,6 +4,8 @@ import mongoose from "mongoose";
 import { validateTaskInput } from "../utils/validateTask.js";
 import { validateObjectId } from "../middleware/validateObjectId.js";
 import { notFound, errorHandler } from "../middleware/errorHandler.js";
+import { generateInviteCode } from "../models/teamModel.js";
+import { joinTeam } from "../controllers/teamController.js";
 
 const createMockRes = () => {
   const res = {
@@ -113,4 +115,23 @@ test("notFound sets 404 status and passes error to next", () => {
 
   assert.equal(res.statusCode, 404);
   assert.match(capturedErr.message, /\/api\/missing/);
+});
+
+test("generateInviteCode returns 8 unambiguous uppercase alphanumeric chars", () => {
+  const code = generateInviteCode();
+  assert.match(code, /^[ABCDEFGHJKLMNPQRSTUVWXYZ23456789]{8}$/);
+});
+
+test("joinTeam returns 400 when Team ID is missing", async () => {
+  const req = { body: { inviteCode: "   " }, user: { _id: new mongoose.Types.ObjectId() } };
+  const res = createMockRes();
+  let nextErr = null;
+
+  await joinTeam(req, res, (err) => {
+    nextErr = err;
+  });
+
+  assert.equal(nextErr, null);
+  assert.equal(res.statusCode, 400);
+  assert.deepEqual(res.body, { message: "Team ID is required" });
 });

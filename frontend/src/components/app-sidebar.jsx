@@ -19,7 +19,7 @@ import { Label } from "@/components/ui/label";
 import { Button } from "@/components/ui/button";
 import { useSubmitLock } from "@/hooks/use-submit-lock";
 
-import { createTeam, getMyTeams } from "@/api/teamApi";
+import { createTeam, getMyTeams, joinTeamByCode, normalizeTeam } from "@/api/teamApi";
 import { getTeamTasks } from "@/api/taskApi";
 import {
   Sidebar,
@@ -48,26 +48,18 @@ import {
   CommandIcon,
   CirclePlusIcon,
   SettingsIcon,
+  LogInIcon,
 } from "lucide-react";
 
 import React from "react";
-
-function normalizeTeam(item) {
-  const team = item.team || item.teamId || item;
-  const id = team?._id || team?.id || item?._id || item?.id || "";
-  return {
-    id: id ? String(id) : "",
-    name: team?.name || item?.name || "Untitled Team",
-    description: team?.description || item?.description || "",
-    role: item?.role || team?.role || "",
-  };
-}
 
 export const AppSidebar = React.memo(function AppSidebar({
   teams: controlledTeams,
   onTeamsChange,
   isCreateTeamOpen: controlledCreateOpen,
   onCreateTeamOpenChange,
+  isJoinTeamOpen: controlledJoinOpen,
+  onJoinTeamOpenChange,
   ...props
 }) {
   const [user, setUser] = useState(null);
@@ -91,17 +83,23 @@ export const AppSidebar = React.memo(function AppSidebar({
   const [internalTeams, setInternalTeams] = useState([]);
   const [overdueCount, setOverdueCount] = useState(0);
   const [internalCreateOpen, setInternalCreateOpen] = useState(false);
+  const [internalJoinOpen, setInternalJoinOpen] = useState(false);
 
   const teams = controlledTeams ?? internalTeams;
   const setTeams = onTeamsChange ?? setInternalTeams;
   const isCreateTeamOpen = controlledCreateOpen ?? internalCreateOpen;
   const setIsCreateTeamOpen = onCreateTeamOpenChange ?? setInternalCreateOpen;
+  const isJoinTeamOpen = controlledJoinOpen ?? internalJoinOpen;
+  const setIsJoinTeamOpen = onJoinTeamOpenChange ?? setInternalJoinOpen;
 
   const [teamForm, setTeamForm] = useState({
     name: "",
     description: "",
   });
+  const [joinCode, setJoinCode] = useState("");
   const { isPending: isCreatingTeam, runWithLock: runCreateTeam } =
+    useSubmitLock();
+  const { isPending: isJoiningTeam, runWithLock: runJoinTeam } =
     useSubmitLock();
 
   useEffect(() => {
@@ -233,6 +231,37 @@ export const AppSidebar = React.memo(function AppSidebar({
     });
   }
 
+  async function handleJoinTeam(e) {
+    e.preventDefault();
+
+    const code = joinCode.trim();
+    if (!code) {
+      notify.error("Team ID is required");
+      return;
+    }
+
+    await runJoinTeam(async () => {
+      try {
+        const res = await joinTeamByCode(code);
+        const team = normalizeTeam(res.team || res);
+
+        setJoinCode("");
+        setTeams((prev) => [
+          team,
+          ...prev.filter((existing) => existing.id !== team.id),
+        ]);
+        setIsJoinTeamOpen(false);
+        notify.success("Joined team successfully");
+
+        if (team.id) {
+          navigate(`/dashboard/${team.id}`);
+        }
+      } catch (error) {
+        notify.error(error.response?.data?.message || "Failed to join team");
+      }
+    });
+  }
+
 
 
   const hasSelectedTeam = Boolean(
@@ -309,10 +338,10 @@ export const AppSidebar = React.memo(function AppSidebar({
         </SidebarHeader>
 
         <SidebarContent>
-          {/* Create Team Button */}
+          {/* Create & Join Team Buttons */}
           <SidebarGroup>
             <SidebarGroupContent>
-              <SidebarMenu>
+              <SidebarMenu className="gap-1.5">
                 <SidebarMenuItem>
                   <SidebarMenuButton
                     tooltip="Create Team"
@@ -321,6 +350,17 @@ export const AppSidebar = React.memo(function AppSidebar({
                   >
                     <CirclePlusIcon className="relative z-10 text-slate-500 transition-colors duration-300 group-hover:text-slate-900 dark:text-slate-300 dark:group-hover:text-white" />
                     <span className="relative z-10">Create Team</span>
+                  </SidebarMenuButton>
+                </SidebarMenuItem>
+
+                <SidebarMenuItem>
+                  <SidebarMenuButton
+                    tooltip="Join Team"
+                    onClick={() => setIsJoinTeamOpen(true)}
+                    className="group relative min-w-8 overflow-hidden border border-slate-200 bg-white/70 text-slate-800 transition-all duration-300 ease-out hover:border-slate-300 hover:bg-slate-50 dark:border-white/10 dark:bg-white/5 dark:text-slate-200 dark:hover:border-white/20 dark:hover:bg-white/10"
+                  >
+                    <LogInIcon className="relative z-10 text-slate-500 transition-colors duration-300 group-hover:text-slate-900 dark:text-slate-300 dark:group-hover:text-white" />
+                    <span className="relative z-10">Join Team</span>
                   </SidebarMenuButton>
                 </SidebarMenuItem>
               </SidebarMenu>
@@ -428,6 +468,53 @@ export const AppSidebar = React.memo(function AppSidebar({
 
               <Button type="submit" disabled={isCreatingTeam}>
                 {isCreatingTeam ? "Creating..." : "Create Team"}
+              </Button>
+            </DialogFooter>
+          </form>
+        </DialogContent>
+      </Dialog>
+
+      <Dialog
+        open={isJoinTeamOpen}
+        onOpenChange={(open) => {
+          if (isJoiningTeam) return;
+          setIsJoinTeamOpen(open);
+          if (!open) setJoinCode("");
+        }}
+      >
+        <DialogContent>
+          <DialogHeader>
+            <DialogTitle>Join team</DialogTitle>
+            <DialogDescription>
+              Enter the Team ID shared by a teammate to join their workspace.
+            </DialogDescription>
+          </DialogHeader>
+
+          <form onSubmit={handleJoinTeam} className="space-y-4">
+            <div className="grid gap-2">
+              <Label htmlFor="joinTeamCode">Team ID</Label>
+              <Input
+                id="joinTeamCode"
+                placeholder="e.g. K7M9P2XQ"
+                value={joinCode}
+                disabled={isJoiningTeam}
+                onChange={(e) => setJoinCode(e.target.value)}
+                className="font-mono uppercase"
+              />
+            </div>
+
+            <DialogFooter>
+              <Button
+                type="button"
+                variant="outline"
+                disabled={isJoiningTeam}
+                onClick={() => setIsJoinTeamOpen(false)}
+              >
+                Cancel
+              </Button>
+
+              <Button type="submit" disabled={isJoiningTeam}>
+                {isJoiningTeam ? "Joining..." : "Join Team"}
               </Button>
             </DialogFooter>
           </form>

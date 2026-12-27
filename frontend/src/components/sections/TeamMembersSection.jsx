@@ -9,9 +9,11 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { Badge } from "@/components/ui/badge";
 import { UserPlusIcon, Trash2Icon } from "lucide-react";
 import { useSubmitLock } from "@/hooks/use-submit-lock";
+import { CopyTeamIdButton } from "@/components/CopyTeamIdButton";
 
 export default function TeamMembersSection({
   teamId,
+  teamInviteCode = "",
   members = [],
   currentUserRole = "",
   onMemberAdded,
@@ -156,20 +158,25 @@ export default function TeamMembersSection({
               Team Members
             </h2>
             <p className="mt-1 text-sm text-muted-foreground">
-              Manage team access, member roles, and permissions.
+              Manage team access, member roles, and permissions. Share your
+              Team ID so teammates can join directly.
             </p>
           </div>
 
-          {canManageMembers && (
-            <Button
-              variant="default"
-              onClick={() => setIsAddMemberOpen(true)}
-              className="gap-2 bg-foreground text-background hover:bg-foreground/90"
-            >
-              <UserPlusIcon className="size-4" />
-              Add Member
-            </Button>
-          )}
+          <div className="flex flex-wrap items-center gap-2">
+            <CopyTeamIdButton teamCode={teamInviteCode || teamId} />
+
+            {canManageMembers && (
+              <Button
+                variant="default"
+                onClick={() => setIsAddMemberOpen(true)}
+                className="gap-2 bg-foreground text-background hover:bg-foreground/90"
+              >
+                <UserPlusIcon className="size-4" />
+                Add Member
+              </Button>
+            )}
+          </div>
         </div>
         <div className="divide-y">
           {members.length === 0 ? (

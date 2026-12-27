@@ -7,6 +7,7 @@ import {
   createTeam,
   deleteTeam,
   getTeams,
+  joinTeam,
   getTeamById,
   getTeamMember,
   addTeamMember,
@@ -22,6 +23,7 @@ router.param("teamId", validateObjectId("teamId"));
 router.param("memberId", validateObjectId("memberId"));
 
 router.post("/", protect, createTeam);
+router.post("/join", protect, joinTeam);
 router.get("/", protect, getTeams);
 
 router.get("/:teamId/members", protect, getTeamMember);
